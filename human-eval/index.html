@@ -2,21 +2,18 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <title>人工盲评标注台</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap">
 <style>
-/* Layout: sticky top bar; item strip; two columns (context left, four candidate sheets right); sticky action bar at the bottom. */
+/* Static version for GitHub Pages: answers live in this browser (localStorage); annotators export a CSV and send it back. */
 :root {
   --bg: #f3f5f8; --surface: #ffffff; --sunk: #eaeef3; --ink: #18202b; --muted: #5a6575; --line: #d9dfe7;
   --accent: #28588a; --accent-ink: #ffffff; --accent-soft: #e3ecf6;
   --ok: #2b7a4b; --ok-soft: #e1f2e8; --warn: #9a6512; --warn-soft: #fbf0dc; --err: #a83232; --err-soft: #f9e3e3;
-  --f-body: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --f-body: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --f-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --r: 8px;
-  color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -26,114 +23,102 @@
   }
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; }
-body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.55; }
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface); }
 [hidden] { display: none !important; }
-button, input, select, textarea { font: inherit; color: inherit; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.55; }
+button, input, select { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.gutter { padding-left: 16px; padding-right: 16px; }
 .mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
 
-.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.bar { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
 .bar-in { max-width: 1320px; margin: 0 auto; padding-block: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
-.brand { font-weight: 700; font-size: 16px; letter-spacing: 0.01em; }
+.brand { font-weight: 700; font-size: 16px; }
 .brand small { font-weight: 400; color: var(--muted); font-size: 12.5px; margin-left: 8px; }
 .who { color: var(--muted); font-size: 13px; display: flex; gap: 8px; align-items: center; }
 .who b { color: var(--ink); font-weight: 600; }
-.linkbtn { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-size: 13px; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; font-size: 13px; }
 .prog { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
 .meter { width: 160px; max-width: 32vw; height: 6px; background: var(--sunk); border-radius: 3px; overflow: hidden; }
 .meter i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .3s; }
 
 .wrap { max-width: 1320px; margin: 0 auto; padding-block: 16px 120px; display: flex; flex-direction: column; gap: 16px; }
-.banner { border-radius: var(--r); padding: 10px 14px; font-size: 14px; border: 1px solid var(--line); background: var(--surface); }
-.banner.warn { background: var(--warn-soft); border-color: transparent; }
-.banner.err { background: var(--err-soft); border-color: transparent; }
-.banner.ok { background: var(--ok-soft); border-color: transparent; }
+.banner { border-radius: var(--r); padding: 10px 14px; font-size: 14px; }
+.banner.warn { background: var(--warn-soft); } .banner.err { background: var(--err-soft); } .banner.ok { background: var(--ok-soft); }
 
 .guide { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
 .guide summary { cursor: pointer; padding: 12px 16px; font-weight: 600; }
 .guide-body { padding: 0 16px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px 28px; font-size: 14px; }
-.guide-body h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+.guide-body h3 { font-size: 13px; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
 .guide-body ol, .guide-body ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 .guide-body p { margin: 0 0 6px; }
 
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 12px; }
-.panel h2 { margin: 0; font-size: 16px; }
-.panel p { margin: 0; color: var(--muted); font-size: 14px; }
-.start { max-width: 680px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 10px; }
+.card h2 { margin: 0; font-size: 15px; }
+.card p { margin: 0; color: var(--muted); font-size: 13.5px; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 select { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
 .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 8px 14px; cursor: pointer; font-weight: 500; white-space: nowrap; }
 .btn:hover { border-color: var(--accent); }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
-.btn.small { padding: 5px 10px; font-size: 13px; }
-.filebtn { position: relative; overflow: hidden; display: inline-block; }
-.filebtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
 .nav { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; display: grid; gap: 8px; }
 .nav-group { display: flex; gap: 10px; align-items: flex-start; }
-.nav-label { font-size: 12px; color: var(--muted); width: 64px; flex: none; padding-top: 3px; }
+.nav-label { font-size: 12px; color: var(--muted); width: 72px; flex: none; padding-top: 3px; }
 .cells { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
-.cell { width: 26px; height: 22px; border-radius: 4px; border: 1px solid var(--line); background: var(--sunk); font-family: var(--f-mono); font-size: 10.5px; color: var(--muted); cursor: pointer; padding: 0; }
+.cell { width: 34px; height: 22px; border-radius: 4px; border: 1px solid var(--line); background: var(--sunk); font-family: var(--f-mono); font-size: 10.5px; color: var(--muted); cursor: pointer; padding: 0; }
 .cell.done { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
 .cell.draft { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
 .cell.cur { outline: 2px solid var(--accent); outline-offset: 1px; color: var(--ink); }
 
 .work { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: start; }
-.ctx { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 64px); max-height: calc(100vh - 200px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 12px; min-width: 0; }
+.ctx { position: sticky; top: 64px; max-height: calc(100vh - 200px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 12px; min-width: 0; }
 .tag { font-size: 12.5px; color: var(--muted); }
 .tag .mono { color: var(--ink); }
-.sec-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; margin: 0 0 4px; }
+.sec-title { font-size: 12px; color: var(--muted); font-weight: 600; margin: 0 0 4px; }
 .query { background: var(--accent-soft); border-radius: 6px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; }
 .hist { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .hist li { border-left: 3px solid var(--line); padding: 2px 0 2px 10px; font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .hist li .n { font-family: var(--f-mono); font-size: 11px; color: var(--muted); margin-right: 6px; }
-
-.cands { display: grid; gap: 12px; min-width: 0; }
-.cand { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 12px; min-width: 0; }
-.cand.complete { border-color: var(--ok); }
+.right { display: grid; gap: 12px; min-width: 0; }
+.cands { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; min-width: 0; }
+.cand { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 10px; min-width: 0; align-content: start; }
 .cand-head { display: flex; align-items: center; gap: 10px; }
-.cand-letter { font-family: var(--f-mono); font-weight: 500; font-size: 14px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--sunk); }
-.cand.complete .cand-letter { background: var(--ok-soft); color: var(--ok); }
+.cand-letter { font-family: var(--f-mono); font-weight: 600; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--sunk); }
 .cand-meta { font-size: 12.5px; color: var(--muted); }
-.cand-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; background: var(--sunk); border-radius: 6px; padding: 10px 12px; max-height: 340px; overflow: auto; }
-.qs { display: grid; gap: 8px; }
-.q { display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 1fr); gap: 4px 12px; align-items: center; }
+.cand-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; background: var(--sunk); border-radius: 6px; padding: 10px 12px; max-height: 420px; overflow: auto; }
+.qcard { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 10px; }
+.qcard.complete { border-color: var(--ok); }
+.q { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 4px 12px; align-items: center; }
 .q-label { font-size: 13.5px; }
+.q-label small { display: block; color: var(--muted); font-size: 12px; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; border: 0; margin: 0; padding: 0; min-width: 0; }
 .chip { position: relative; }
 .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.chip span { display: inline-block; min-width: 36px; text-align: center; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; background: var(--surface); }
+.chip span { display: inline-block; min-width: 44px; text-align: center; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; background: var(--surface); }
 .chip input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
-.chip:hover span { border-color: var(--accent); }
-.chip input:disabled + span { opacity: .5; }
 .comment { width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; background: var(--surface); }
 
-.actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line); }
 .actions-in { max-width: 1320px; margin: 0 auto; padding-block: 10px; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
 .status { font-size: 13px; color: var(--muted); margin-right: auto; min-width: 0; }
 .status.ok { color: var(--ok); } .status.warn { color: var(--warn); } .status.err { color: var(--err); }
 
+@media (max-width: 1000px) { .cands { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 860px) {
   .work { grid-template-columns: minmax(0, 1fr); }
   .ctx { position: static; max-height: none; }
   .q { grid-template-columns: minmax(0, 1fr); }
   .prog { margin-left: 0; }
   .nav-group { flex-direction: column; gap: 4px; }
-  .nav-label { width: auto; }
 }
-@media (prefers-reduced-motion: reduce) { .meter i { transition: none; } }
 </style>
 </head>
 <body>
-
 <header class="bar">
   <div class="bar-in gutter">
-    <div class="brand">人工盲评标注台<small>120 题 · 每题 4 个候选</small></div>
+    <div class="brand">人工盲评标注台<small>120 题 · 每题 A / B 两个候选</small></div>
     <div class="who" id="who"></div>
     <div class="prog"><div class="meter" aria-hidden="true"><i id="meterFill"></i></div><span id="progText" class="mono">0 / 120</span></div>
   </div>
@@ -147,52 +132,51 @@ select { background: var(--surface); border: 1px solid var(--line); border-radiu
     <div class="guide-body">
       <div>
         <h3>每题看什么</h3>
-        <p>左侧是任务输入和这位用户最近写过的 8 条文本，右侧是 4 个候选输出 A–D。候选来自不同系统，顺序已随机打乱。</p>
-        <p>三类任务：新闻标题生成（LaMP-4）、推文改写（LaMP-7）、商品评论生成。</p>
+        <p>左侧是任务输入和这位用户最近写过的 8 条文本，右侧是两个候选输出 A、B。候选顺序已随机，不显示来源。</p>
+        <p>六类任务：推文改写、新闻标题生成、论文标题生成、论文摘要生成、商品评论生成、主题写作。部分用户历史来自公开网络文本，可能含粗口或成人话题。</p>
       </div>
       <div>
-        <h3>每个候选回答 5 个问题</h3>
+        <h3>每题回答 3 个问题</h3>
         <ol>
-          <li>是否正确完成任务：是 / 否</li>
-          <li>是否符合该用户可辨识的风格或偏好：1–5；历史里看不出可判断的风格时选“无法判断”，不要硬选</li>
-          <li>是否有事实编造或重要内容遗漏：有 / 无</li>
-          <li>是否重复、循环、乱码或不自然：有 / 无</li>
-          <li>总体可用性：1–5</li>
+          <li><b>哪个更像这位用户的写法</b>：A / B / 无法区分。看用词、语气、正式程度、句子长短与结构、标点、大小写、格式、常用说法；<b>只看写法，不看话题和内容对错</b>。</li>
+          <li><b>把握程度</b>：1 = 几乎靠猜，2 = 有些把握，3 = 很有把握。</li>
+          <li><b>哪个更好地完成了任务输入的要求</b>：A / B / 无法区分。</li>
         </ol>
+        <p>另有可选的简短备注。</p>
       </div>
       <div>
-        <h3>规则与保存</h3>
+        <h3>保存与提交</h3>
         <ul>
-          <li>独立标注，不和其他标注者讨论，也不要用 AI 工具帮忙判断。</li>
-          <li>4 个候选分别打分；两个候选文字相同也各自打分。</li>
-          <li>标注只保存在你这台电脑的这个浏览器里，不会上传。请用同一个浏览器做完，不要用无痕窗口，也不要清除浏览数据。</li>
-          <li>每做完一批就点“导出备份”留一份；全部做完点“导出结果 CSV”，把文件发给发起人。</li>
+          <li>答案只保存在<b>这台电脑的这个浏览器</b>里，不会上传。请固定用同一台电脑、同一个浏览器标注，不要用无痕/隐私模式。</li>
+          <li>每题点“保存并下一题”才会保存；可以随时回到已保存的题修改。</li>
+          <li><b>每次结束前点“导出 CSV”留一份备份</b>。换电脑或浏览器数据被清除时，可以用“导入备份”恢复。</li>
+          <li>全部完成后，把导出的 CSV 文件发给发起人。</li>
+          <li>独立标注，不和其他标注者讨论，也不要用 AI 工具帮忙判断；不要猜候选来自哪个系统。</li>
         </ul>
       </div>
     </div>
   </details>
 
-  <section id="start" class="panel start" hidden>
+  <section id="start" class="card" hidden>
     <h2>选择你的标注者编号</h2>
-    <p>编号由发起人分配。两位标注者分别选“标注者 1”和“标注者 2”；分歧仲裁时选“仲裁者”。换了电脑或浏览器时，选好编号后用“导入备份”接着做。</p>
+    <p>编号由发起人分配。两位标注者分别选“标注者 1”和“标注者 2”。编号会写进导出的文件名。</p>
     <div class="row">
       <label for="codeSel" class="q-label">标注者编号</label>
       <select id="codeSel">
         <option value="">请选择</option>
         <option value="annotator1">标注者 1</option>
         <option value="annotator2">标注者 2</option>
-        <option value="adjudicator">仲裁者</option>
       </select>
       <button class="btn primary" id="codeBtn" type="button" disabled>开始标注</button>
     </div>
   </section>
 
-  <section id="files" class="panel" hidden>
+  <section id="tools" class="card" hidden>
     <div class="row">
-      <button class="btn small" id="exportCsvBtn" type="button">导出结果 CSV</button>
-      <button class="btn small" id="exportJsonBtn" type="button">导出备份</button>
-      <span class="btn small filebtn">导入备份<input type="file" id="importInput" accept=".json,application/json" aria-label="导入备份文件"></span>
-      <span class="tag" id="lastExport"></span>
+      <button class="btn" id="exportBtn" type="button">导出 CSV</button>
+      <label class="btn" for="importIn">导入备份</label>
+      <input type="file" id="importIn" accept=".csv,text/csv" hidden>
+      <span id="toolMsg" class="q-label"></span>
     </div>
   </section>
 
@@ -206,11 +190,14 @@ select { background: var(--surface); border: 1px solid var(--line); border-radiu
         <div class="query" id="query">题目加载中…</div>
       </div>
       <div>
-        <p class="sec-title">该用户最近写过的文本（旧 → 新）</p>
+        <p class="sec-title">该用户最近写过的文本</p>
         <ol class="hist" id="hist"></ol>
       </div>
     </aside>
-    <div class="cands" id="cands"></div>
+    <div class="right">
+      <div class="cands" id="cands"></div>
+      <div class="qcard" id="qcard"></div>
+    </div>
   </section>
 </main>
 
@@ -227,60 +214,47 @@ select { background: var(--surface); border: 1px solid var(--line); border-radiu
 (function () {
   "use strict";
   var FIELDS = [
-    { key: "task_done", label: "1. 正确完成任务", opts: [["1", "是"], ["0", "否"]] },
-    { key: "matches_user", label: "2. 符合该用户风格或偏好", opts: [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"], ["NA", "无法判断"]] },
-    { key: "fabrication", label: "3. 事实编造或重要遗漏", opts: [["1", "有"], ["0", "无"]] },
-    { key: "repetition", label: "4. 重复、循环、乱码或不自然", opts: [["1", "有"], ["0", "无"]] },
-    { key: "overall", label: "5. 总体可用性", opts: [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"]] }
+    { key: "more_like_user", label: "1. 哪个更像这位用户的写法？", hint: "只看写法，不看话题和内容对错", opts: [["A", "A"], ["B", "B"], ["tie", "无法区分"]] },
+    { key: "confidence", label: "2. 把握程度", hint: "1 几乎靠猜 · 2 有些把握 · 3 很有把握", opts: [["1", "1"], ["2", "2"], ["3", "3"]] },
+    { key: "better_task", label: "3. 哪个更好地完成了任务？", hint: "", opts: [["A", "A"], ["B", "B"], ["tie", "无法区分"]] }
   ];
-  var CANDS = ["A", "B", "C", "D"];
-  var TASKS = [["lamp4", "LaMP-4"], ["lamp7", "LaMP-7"], ["review", "评论"]];
-  var TASK_NAME = { lamp4: "新闻标题生成（LaMP-4）", lamp7: "推文改写（LaMP-7）", review: "商品评论生成" };
-  var CODE_NAME = { annotator1: "标注者 1", annotator2: "标注者 2", adjudicator: "仲裁者" };
-  var CSV_HEAD = "item,candidate,task_done(0/1),matches_user(1-5 or NA),fabrication_or_omission(0/1),repetition_garbled_unnatural(0/1),overall_usable(1-5),comment";
-  var KEY = "disentangle-v1-he:";
+  var VALID = { more_like_user: { A: 1, B: 1, tie: 1 }, confidence: { "1": 1, "2": 1, "3": 1 }, better_task: { A: 1, B: 1, tie: 1 } };
+  var CANDS = ["A", "B"];
+  var TASKS = [["lamp7", "推文改写"], ["lamp4", "新闻标题"], ["lamp5", "论文标题"], ["abstract", "论文摘要"], ["review", "商品评论"], ["topic", "主题写作"]];
+  var TASK_NAME = { lamp7: "推文改写（LaMP-7）", lamp4: "新闻标题生成（LaMP-4）", lamp5: "论文标题生成（LaMP-5）", abstract: "论文摘要生成", review: "商品评论生成", topic: "主题写作" };
+  var CODE_NAME = { annotator1: "标注者 1", annotator2: "标注者 2" };
+  var CSV_HEAD = ["item", "task", "more_like_user_A_B_tie", "confidence_1to3", "better_task_A_B_tie", "note"];
+  var LS = { code: "he6s_code", saved: "he6s_saved", idx: "he6s_idx", guide: "he6s_guide_closed", exported: "he6s_exported_n" };
 
-  var S = { items: [], idx: 0, code: null, saved: {}, drafts: {}, storageOk: true };
+  var S = { items: [], idx: 0, code: null, saved: {}, drafts: {}, store: true };
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function status(msg, kind) { var s = $("status"); s.textContent = msg; s.className = "status" + (kind ? " " + kind : ""); }
   function banner(msg, kind) { var b = $("banner"); b.textContent = msg; b.className = "banner" + (kind ? " " + kind : ""); b.hidden = !msg; }
-  function lsGet(k) { try { return localStorage.getItem(KEY + k); } catch (e) { return null; } }
-  function lsSet(k, v) { try { localStorage.setItem(KEY + k, v); return true; } catch (e) { return false; } }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
 
   function cur() { return S.items[S.idx]; }
   function labelsOf(id) { return S.drafts[id] || (S.saved[id] && S.saved[id].labels) || null; }
-  function candComplete(lab) { if (!lab) return false; for (var i = 0; i < FIELDS.length; i++) { var v = lab[FIELDS[i].key]; if (v == null || v === "") return false; } return true; }
-  function itemComplete(labels) { if (!labels) return false; for (var i = 0; i < CANDS.length; i++) if (!candComplete(labels[CANDS[i]])) return false; return true; }
-  function blankLabels() { var o = {}; CANDS.forEach(function (c) { o[c] = { comment: "" }; }); return o; }
+  function itemComplete(l) { if (!l) return false; for (var i = 0; i < FIELDS.length; i++) { var v = l[FIELDS[i].key]; if (v == null || v === "") return false; } return true; }
+  function blankLabels() { return { note: "" }; }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function sameLabels(a, b) { return JSON.stringify(a || null) === JSON.stringify(b || null); }
-  function stamp() { var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()); }
+  function nDone() { var n = 0; S.items.forEach(function (it) { if (S.saved[it.item] && itemComplete(S.saved[it.item].labels)) n++; }); return n; }
 
-  /* ---------- storage (this browser only) ---------- */
-  function loadSaved() {
-    S.saved = {};
-    if (!S.code) return;
-    var raw = lsGet("labels:" + S.code);
-    if (!raw) return;
-    try { var o = JSON.parse(raw); if (o && typeof o === "object") S.saved = o; } catch (e) { banner("本地保存的数据读不出来。如果你导出过备份，请用“导入备份”恢复。", "err"); }
-  }
   function persist() {
-    var ok = lsSet("labels:" + S.code, JSON.stringify(S.saved));
-    if (!ok) {
-      S.storageOk = false;
-      banner("这个浏览器不允许本地保存（可能是无痕窗口或关闭了网站数据）。请马上点“导出备份”留存，并换一个普通浏览器窗口继续。", "err");
+    if (!lsSet(LS.saved, JSON.stringify(S.saved))) {
+      banner("浏览器拒绝保存（可能是无痕/隐私模式或存储已满）。请立即点“导出 CSV”保存进度，并换用普通浏览器窗口。", "err");
+      return false;
     }
-    return ok;
+    return true;
   }
 
-  /* ---------- rendering ---------- */
   function renderProgress() {
-    var n = 0; S.items.forEach(function (it) { if (S.saved[it.item] && itemComplete(S.saved[it.item].labels)) n++; });
+    var n = nDone();
     $("progText").textContent = n + " / " + S.items.length;
     $("meterFill").style.width = (S.items.length ? (100 * n / S.items.length) : 0) + "%";
-    return n;
   }
 
   function renderNav() {
@@ -290,7 +264,7 @@ select { background: var(--surface); border: 1px solid var(--line); border-radiu
       var cells = el("div", "cells");
       S.items.forEach(function (it, i) {
         if (it.task !== t[0]) return;
-        var b = el("button", "cell", String(parseInt(it.item.split("-").pop(), 10) + 1));
+        var b = el("button", "cell", String(it.item).replace(/^q0*(?=\d)/, ""));
         b.type = "button"; b.id = "cell-" + it.item; b.title = it.item;
         b.addEventListener("click", function () { go(i); });
         cells.appendChild(b);
@@ -313,60 +287,59 @@ select { background: var(--surface); border: 1px solid var(--line); border-radiu
     });
   }
 
+  function words(t) { t = String(t || "").trim(); return t ? t.split(/\s+/).length : 0; }
+
   function renderItem() {
     var it = cur(); if (!it) return;
     $("itemId").textContent = it.item;
     $("taskName").textContent = TASK_NAME[it.task] || it.task;
-    $("query").textContent = it.query;
+    $("query").textContent = it.input;
     var h = $("hist"); h.textContent = "";
     (it.history || []).forEach(function (x, k) {
       var li = el("li"); li.appendChild(el("span", "n", String(k + 1))); li.appendChild(document.createTextNode(String(x))); h.appendChild(li);
     });
     $("ctx").scrollTop = 0;
-    var labels = labelsOf(it.item) || blankLabels();
-    var locked = !S.code;
     var box = $("cands"); box.textContent = "";
     CANDS.forEach(function (c) {
-      var lab = labels[c] || { comment: "" };
-      var card = el("article", "cand"); card.id = "card-" + c;
+      var card = el("article", "cand");
       var head = el("div", "cand-head");
       head.appendChild(el("div", "cand-letter", c));
-      var text = String((it.candidates || {})[c] || "");
-      head.appendChild(el("div", "cand-meta", "候选 " + c + " · " + (text.trim() ? text.trim().split(/\s+/).length : 0) + " 词"));
+      var text = String(it[c] || "");
+      head.appendChild(el("div", "cand-meta", "候选 " + c + " · " + words(text) + " 词"));
       card.appendChild(head);
       card.appendChild(el("div", "cand-text", text.trim() ? text : "（空输出）"));
-      var qs = el("div", "qs");
-      FIELDS.forEach(function (f) {
-        var q = el("div", "q");
-        var fid = "f-" + c + "-" + f.key;
-        var lbl = el("div", "q-label", f.label); lbl.id = fid + "-l"; q.appendChild(lbl);
-        var fs = el("div", "chips"); fs.setAttribute("role", "radiogroup"); fs.setAttribute("aria-labelledby", fid + "-l");
-        f.opts.forEach(function (o) {
-          var w = el("label", "chip");
-          var inp = document.createElement("input"); inp.type = "radio"; inp.name = fid; inp.value = o[0]; inp.id = fid + "-" + o[0];
-          if (lab[f.key] === o[0]) inp.checked = true;
-          inp.disabled = locked;
-          inp.addEventListener("change", function () { setField(c, f.key, o[0]); });
-          w.appendChild(inp); w.appendChild(el("span", null, o[1])); fs.appendChild(w);
-        });
-        q.appendChild(fs); qs.appendChild(q);
-      });
-      var cq = el("div", "q");
-      var cl = el("label", "q-label", "备注（可选）"); cl.htmlFor = "f-" + c + "-comment"; cq.appendChild(cl);
-      var ta = document.createElement("input"); ta.type = "text"; ta.className = "comment"; ta.id = "f-" + c + "-comment"; ta.maxLength = 500;
-      ta.value = lab.comment || ""; ta.disabled = locked;
-      ta.addEventListener("input", function () { setField(c, "comment", ta.value); });
-      cq.appendChild(ta); qs.appendChild(cq);
-      card.appendChild(qs);
       box.appendChild(card);
     });
-    paintCards(); paintNav(); paintActions();
+    var lab = labelsOf(it.item) || blankLabels();
+    var qc = $("qcard"); qc.textContent = "";
+    var off = !S.code;
+    FIELDS.forEach(function (f) {
+      var q = el("div", "q");
+      var fid = "f-" + f.key;
+      var lbl = el("div", "q-label", f.label); lbl.id = fid + "-l";
+      if (f.hint) lbl.appendChild(el("small", null, f.hint));
+      q.appendChild(lbl);
+      var fs = el("fieldset", "chips"); fs.setAttribute("aria-labelledby", fid + "-l");
+      f.opts.forEach(function (o) {
+        var w = el("label", "chip");
+        var inp = document.createElement("input"); inp.type = "radio"; inp.name = fid; inp.value = o[0];
+        if (lab[f.key] === o[0]) inp.checked = true;
+        inp.disabled = off;
+        inp.addEventListener("change", function () { setField(f.key, o[0]); });
+        w.appendChild(inp); w.appendChild(el("span", null, o[1])); fs.appendChild(w);
+      });
+      q.appendChild(fs); qc.appendChild(q);
+    });
+    var cq = el("div", "q");
+    var cl = el("label", "q-label", "备注（可选）"); cl.htmlFor = "f-note"; cq.appendChild(cl);
+    var ta = document.createElement("input"); ta.type = "text"; ta.className = "comment"; ta.id = "f-note"; ta.maxLength = 500;
+    ta.value = lab.note || ""; ta.disabled = off;
+    ta.addEventListener("input", function () { setField("note", ta.value); });
+    cq.appendChild(ta); qc.appendChild(cq);
+    paintCard(); paintNav(); paintActions();
   }
 
-  function paintCards() {
-    var labels = labelsOf(cur().item);
-    CANDS.forEach(function (c) { var card = $("card-" + c); if (card) card.classList.toggle("complete", candComplete(labels && labels[c])); });
-  }
+  function paintCard() { $("qcard").classList.toggle("complete", itemComplete(labelsOf(cur().item))); }
 
   function paintActions() {
     var it = cur(); if (!it) return;
@@ -374,44 +347,28 @@ select { background: var(--surface); border: 1px solid var(--line); border-radiu
     var dirty = !!S.drafts[it.item] && !sameLabels(S.drafts[it.item], sv && sv.labels);
     var complete = itemComplete(labels);
     var save = $("saveBtn");
-    save.textContent = dirty || !sv ? "保存并下一题" : "下一题";
     save.disabled = !S.code || !complete;
+    save.textContent = dirty || !sv ? "保存并下一题" : "下一题";
     $("prevBtn").disabled = S.idx === 0;
     if (!S.code) { status("先在上方选择标注者编号。", "warn"); return; }
     if (dirty && !complete) {
-      var miss = 0; CANDS.forEach(function (c) { FIELDS.forEach(function (f) { var l = labels[c] || {}; if (l[f.key] == null || l[f.key] === "") miss++; }); });
-      status("还有 " + miss + " 项没选，选完才能保存。", "warn");
+      var miss = 0; FIELDS.forEach(function (f) { var v = (labels || {})[f.key]; if (v == null || v === "") miss++; });
+      status("还有 " + miss + " 个问题没选，选完才能保存。", "warn");
     } else if (dirty) status("有未保存的修改。", "warn");
-    else if (sv) status("这一题已保存（在本浏览器）。", "ok");
-    else status("4 个候选的 5 个问题都选完后保存。");
+    else if (sv) status("这一题已保存。", "ok");
+    else status("3 个问题都选完后保存。");
   }
 
-  function renderWho() {
-    var w = $("who"); w.textContent = "";
-    if (!S.code) { w.textContent = "尚未选择编号"; return; }
-    w.appendChild(document.createTextNode("当前身份："));
-    w.appendChild(el("b", null, CODE_NAME[S.code] || S.code));
-    var b = el("button", "linkbtn", "更换"); b.type = "button";
-    b.addEventListener("click", function () { $("start").hidden = false; $("codeSel").value = S.code || ""; $("codeBtn").disabled = !$("codeSel").value; $("codeSel").focus(); });
-    w.appendChild(b);
-  }
-
-  function renderLastExport() {
-    var t = S.code ? lsGet("lastExport:" + S.code) : null;
-    $("lastExport").textContent = t ? "上次导出：" + t : "还没有导出过";
-  }
-
-  function setField(c, key, val) {
+  function setField(key, val) {
     var id = cur().item;
     if (!S.drafts[id]) { var base = S.saved[id] && S.saved[id].labels; S.drafts[id] = base ? clone(base) : blankLabels(); }
-    if (!S.drafts[id][c]) S.drafts[id][c] = { comment: "" };
-    S.drafts[id][c][key] = val;
-    paintCards(); paintNav(); paintActions();
+    S.drafts[id][key] = val;
+    paintCard(); paintNav(); paintActions();
   }
 
   function go(i) {
     if (i < 0 || i >= S.items.length) return;
-    S.idx = i; lsSet("idx", String(i));
+    S.idx = i; lsSet(LS.idx, String(i));
     renderItem();
     window.scrollTo({ top: 0 });
   }
@@ -425,125 +382,141 @@ select { background: var(--surface); border: 1px solid var(--line); border-radiu
     return -1;
   }
 
-  function setCode(v) {
-    S.code = v; S.drafts = {};
-    lsSet("code", v);
-    loadSaved();
-    $("start").hidden = true; $("files").hidden = false;
-    renderWho(); renderLastExport(); renderProgress(); renderItem();
-  }
-
   function saveAndNext() {
-    var it = cur(); if (!it || !S.code) return;
+    var it = cur(); if (!it) return;
     var sv = S.saved[it.item], dr = S.drafts[it.item];
     var dirty = !!dr && !sameLabels(dr, sv && sv.labels);
     if (!dirty) { var j0 = nextTodo(S.idx); go(j0 >= 0 ? j0 : Math.min(S.idx + 1, S.items.length - 1)); return; }
     if (!itemComplete(dr)) return;
-    S.saved[it.item] = { item: it.item, task: it.task, code: S.code, labels: clone(dr), savedAt: new Date().toISOString() };
+    S.saved[it.item] = { item: it.item, task: it.task, labels: clone(dr), savedAt: new Date().toISOString() };
     delete S.drafts[it.item];
-    persist();
-    var done = renderProgress();
+    if (!persist()) { paintNav(); paintActions(); return; }
+    renderProgress();
+    var n = nDone(), lastExp = parseInt(lsGet(LS.exported) || "0", 10) || 0;
     var j = nextTodo(S.idx);
-    if (j < 0) { paintNav(); paintActions(); status("全部 " + S.items.length + " 题都已保存。请点“导出结果 CSV”，把文件发给发起人。", "ok"); return; }
+    if (j < 0) { paintNav(); paintActions(); status("全部 " + S.items.length + " 题都已保存，谢谢！请点“导出 CSV”并把文件发给发起人。", "ok"); return; }
     go(j);
-    status("已保存 " + it.item + "（共完成 " + done + " 题）。", "ok");
+    if (n - lastExp >= 20) status("已保存 " + it.item + "。已经有 " + (n - lastExp) + " 题没备份了，建议现在点“导出 CSV”。", "warn");
+    else status("已保存 " + it.item + "。", "ok");
   }
 
-  /* ---------- files ---------- */
-  function download(name, text, type) {
-    var blob = new Blob([text], { type: type });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = name;
-    document.body.appendChild(a); a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    lsSet("lastExport:" + S.code, new Date().toLocaleString("zh-CN"));
-    renderLastExport();
+  function renderWho() {
+    var w = $("who"); w.textContent = "";
+    if (S.code) {
+      w.appendChild(document.createTextNode("当前身份："));
+      w.appendChild(el("b", null, CODE_NAME[S.code] || S.code));
+      var b = el("button", "linkbtn", "更换"); b.type = "button";
+      b.addEventListener("click", function () { $("start").hidden = false; $("codeSel").value = S.code || ""; $("codeBtn").disabled = !$("codeSel").value; $("codeSel").focus(); });
+      w.appendChild(b);
+    } else w.textContent = "尚未选择编号";
   }
+
+  function saveCode() {
+    var v = $("codeSel").value; if (!CODE_NAME[v]) return;
+    S.code = v; lsSet(LS.code, v);
+    $("start").hidden = true; $("tools").hidden = false;
+    renderWho(); renderItem();
+  }
+
+  /* CSV export / import (same columns as labels_annotator*.csv) */
   function csvCell(v) { var s = v == null ? "" : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
 
   function exportCsv() {
-    if (!S.code) return;
-    var lines = [CSV_HEAD];
+    var lines = [CSV_HEAD.join(",")];
     S.items.forEach(function (it) {
-      var x = S.saved[it.item];
-      CANDS.forEach(function (c) {
-        var l = (x && x.labels && x.labels[c]) || {};
-        lines.push([it.item, c, l.task_done, l.matches_user, l.fabrication, l.repetition, l.overall, l.comment].map(csvCell).join(","));
-      });
+      var l = (S.saved[it.item] && S.saved[it.item].labels) || {};
+      lines.push([it.item, it.task, l.more_like_user, l.confidence, l.better_task, l.note].map(csvCell).join(","));
     });
-    download("labels_" + S.code + "_" + stamp() + ".csv", "﻿" + lines.join("\n") + "\n", "text/csv;charset=utf-8");
-    var n = renderProgress();
-    if (n < S.items.length) status("已导出（目前完成 " + n + " / " + S.items.length + " 题，未完成的题在表里是空的）。", "warn");
-    else status("已导出全部结果，请把 CSV 文件发给发起人。", "ok");
+    var blob = new Blob(["﻿" + lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    var d = new Date(), pad = function (x) { return (x < 10 ? "0" : "") + x; };
+    a.href = URL.createObjectURL(blob);
+    a.download = "labels_" + (S.code || "annotator") + "_" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes()) + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    lsSet(LS.exported, String(nDone()));
+    $("toolMsg").textContent = "已导出（" + nDone() + " / " + S.items.length + " 题已完成）。";
   }
 
-  function exportJson() {
-    if (!S.code) return;
-    var body = { kind: "disentangle-v1-human-eval", version: 1, code: S.code, exportedAt: new Date().toISOString(), labels: S.saved };
-    download("backup_" + S.code + "_" + stamp() + ".json", JSON.stringify(body, null, 1), "application/json");
-    status("备份已导出。换电脑或浏览器时用“导入备份”恢复。", "ok");
+  function parseCsv(txt) {
+    txt = txt.replace(/^﻿/, "");
+    var rows = [], row = [], f = "", q = false;
+    for (var i = 0; i < txt.length; i++) {
+      var c = txt[i];
+      if (q) {
+        if (c === '"') { if (txt[i + 1] === '"') { f += '"'; i++; } else q = false; }
+        else f += c;
+      } else if (c === '"') q = true;
+      else if (c === ",") { row.push(f); f = ""; }
+      else if (c === "\n" || c === "\r") { if (c === "\r" && txt[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+      else f += c;
+    }
+    if (f !== "" || row.length) { row.push(f); rows.push(row); }
+    return rows;
   }
 
-  function importJson(file) {
-    if (!file || !S.code) return;
+  function importCsv(file) {
     var rd = new FileReader();
     rd.onload = function () {
-      var o;
-      try { o = JSON.parse(String(rd.result)); } catch (e) { banner("这个文件不是有效的备份文件。", "err"); return; }
-      if (!o || o.kind !== "disentangle-v1-human-eval" || typeof o.labels !== "object") { banner("这个文件不是本标注台导出的备份。", "err"); return; }
-      if (o.code !== S.code) { banner("备份属于“" + (CODE_NAME[o.code] || o.code) + "”，和当前编号不一致。请先把编号换成对应的再导入。", "err"); return; }
-      var valid = {}, ids = {}, added = 0, kept = 0;
-      S.items.forEach(function (it) { ids[it.item] = it.task; });
-      Object.keys(o.labels).forEach(function (k) {
-        var r = o.labels[k];
-        if (!ids[k] || !r || typeof r.labels !== "object") return;
-        var mine = S.saved[k];
-        if (mine && mine.savedAt && r.savedAt && mine.savedAt > r.savedAt) { kept++; return; }
-        valid[k] = { item: k, task: ids[k], code: S.code, labels: r.labels, savedAt: r.savedAt || new Date().toISOString() };
-        added++;
-      });
-      Object.keys(valid).forEach(function (k) { S.saved[k] = valid[k]; delete S.drafts[k]; });
-      persist();
-      renderProgress(); renderItem();
-      banner("已导入 " + added + " 题" + (kept ? "；另有 " + kept + " 题本浏览器里的版本更新，保留了本地版本" : "") + "。", "ok");
+      var rows = parseCsv(String(rd.result || ""));
+      if (!rows.length || rows[0].join(",") !== CSV_HEAD.join(",")) { $("toolMsg").textContent = "这不是本页导出的 CSV（表头不对），没有导入。"; return; }
+      var byId = {}; S.items.forEach(function (it) { byId[it.item] = it; });
+      var add = {}, n = 0;
+      for (var r = 1; r < rows.length; r++) {
+        var x = rows[r]; if (x.length < 6) continue;
+        var it = byId[x[0]]; if (!it) continue;
+        var l = { more_like_user: x[2], confidence: x[3], better_task: x[4], note: x[5] || "" };
+        if (!VALID.more_like_user[l.more_like_user] || !VALID.confidence[l.confidence] || !VALID.better_task[l.better_task]) continue;
+        add[it.item] = { item: it.item, task: it.task, labels: l, savedAt: new Date().toISOString() };
+        n++;
+      }
+      if (!n) { $("toolMsg").textContent = "文件里没有完整的答案，没有导入。"; return; }
+      var clash = Object.keys(add).filter(function (k) { return S.saved[k] && !sameLabels(S.saved[k].labels, add[k].labels); }).length;
+      if (clash && !window.confirm("备份里有 " + clash + " 题和当前浏览器里已保存的答案不同。用备份覆盖这些题吗？")) return;
+      Object.keys(add).forEach(function (k) { S.saved[k] = add[k]; delete S.drafts[k]; });
+      persist(); renderProgress(); renderItem();
+      $("toolMsg").textContent = "已从备份导入 " + n + " 题。";
     };
-    rd.onerror = function () { banner("文件读取失败，请重试。", "err"); };
+    rd.onerror = function () { $("toolMsg").textContent = "文件读取失败，请再选一次。"; };
     rd.readAsText(file);
   }
 
-  /* ---------- boot ---------- */
+  function validItems(d) {
+    if (!Array.isArray(d) || !d.length) return false;
+    return d.every(function (x) { return x && typeof x.item === "string" && TASK_NAME[x.task] && typeof x.input === "string" && Array.isArray(x.history) && typeof x.A === "string" && typeof x.B === "string"; });
+  }
+
   async function boot() {
     $("prevBtn").addEventListener("click", function () { go(S.idx - 1); });
     $("nextTodoBtn").addEventListener("click", function () { var j = nextTodo(S.idx); if (j >= 0) go(j); else status("没有未完成的题了。", "ok"); });
     $("saveBtn").addEventListener("click", saveAndNext);
     $("codeSel").addEventListener("change", function () { $("codeBtn").disabled = !$("codeSel").value; });
-    $("codeBtn").addEventListener("click", function () { if ($("codeSel").value) setCode($("codeSel").value); });
-    $("exportCsvBtn").addEventListener("click", exportCsv);
-    $("exportJsonBtn").addEventListener("click", exportJson);
-    $("importInput").addEventListener("change", function (e) { importJson(e.target.files && e.target.files[0]); e.target.value = ""; });
-    if (lsGet("guideClosed") === "1") $("guide").open = false;
-    $("guide").addEventListener("toggle", function () { lsSet("guideClosed", $("guide").open ? "0" : "1"); });
+    $("codeBtn").addEventListener("click", saveCode);
+    $("exportBtn").addEventListener("click", exportCsv);
+    $("importIn").addEventListener("change", function () { var f = $("importIn").files && $("importIn").files[0]; if (f) importCsv(f); $("importIn").value = ""; });
+    if (lsGet(LS.guide) === "1") $("guide").open = false;
+    $("guide").addEventListener("toggle", function () { lsSet(LS.guide, $("guide").open ? "0" : "1"); });
     window.addEventListener("beforeunload", function (e) {
-      var dirty = Object.keys(S.drafts).some(function (k) { return !sameLabels(S.drafts[k], S.saved[k] && S.saved[k].labels); });
-      if (dirty) { e.preventDefault(); e.returnValue = ""; }
+      var it = cur(); if (!it) return;
+      var dr = S.drafts[it.item], sv = S.saved[it.item];
+      if (dr && !sameLabels(dr, sv && sv.labels)) { e.preventDefault(); e.returnValue = ""; }
     });
 
     try {
       var r = await fetch("items.json", { cache: "no-cache" });
       if (!r.ok) throw new Error(String(r.status));
-      S.items = await r.json();
+      var d = await r.json();
+      if (!validItems(d)) throw new Error("bad items");
+      S.items = d;
     } catch (e) { banner("题目文件没有加载成功，请刷新页面。", "err"); status("题目加载失败。", "err"); return; }
 
-    if (!lsSet("probe", "1")) {
-      S.storageOk = false;
-      banner("这个浏览器窗口不能本地保存（可能是无痕窗口）。请换普通窗口打开；否则关闭页面后标注会丢失。", "err");
-    }
-    var savedIdx = parseInt(lsGet("idx"), 10);
-    if (!isNaN(savedIdx) && savedIdx >= 0 && savedIdx < S.items.length) S.idx = savedIdx;
-    renderNav();
-    var code = lsGet("code");
-    if (code && CODE_NAME[code]) setCode(code);
-    else { $("start").hidden = false; renderWho(); renderProgress(); renderItem(); }
+    if (!lsSet("he6s_probe", "1")) banner("这个浏览器不允许本地保存（可能是无痕/隐私模式）。答案会在关闭页面后丢失，请换用普通浏览器窗口。", "err");
+    try { S.saved = JSON.parse(lsGet(LS.saved) || "{}") || {}; } catch (e) { S.saved = {}; }
+    var c = lsGet(LS.code); S.code = CODE_NAME[c] ? c : null;
+    var saved = parseInt(lsGet(LS.idx), 10);
+    if (!isNaN(saved) && saved >= 0 && saved < S.items.length) S.idx = saved;
+    $("start").hidden = !!S.code; $("tools").hidden = !S.code;
+    renderWho(); renderNav(); renderProgress(); renderItem();
   }
 
   boot();
